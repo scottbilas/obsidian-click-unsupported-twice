@@ -181,6 +181,7 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
     }
 
     function addList(parent, title, extensions) {
+      if (!extensions.length) return;
       parent.createDiv({ cls: 'cut-list-title', text: `${title} (${extensions.length})` });
       const list = parent.createDiv({ cls: 'cut-list' });
       for (const ext of extensions) list.createSpan({ cls: 'cut-chip', text: ext });

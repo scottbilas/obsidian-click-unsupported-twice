@@ -43,7 +43,7 @@ global.document = {};
   p.tab.display();
   assert.ok(!toggles[1].disabled);
   assert.ok(textOf(toggles[1].row.descEl).includes('(2)  ts log'));
-  assert.ok(textOf(toggles[1].row.descEl).includes('above (0)'));
+  assert.ok(!textOf(toggles[1].row.descEl).includes('Also in your'));
 
   const box = areas[1];
   box.value = 'md c md'; await box.change(box.value); box.blur();
