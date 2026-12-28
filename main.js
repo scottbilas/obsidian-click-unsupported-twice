@@ -144,6 +144,7 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
         text.onChange(async (value) => {
           this.plugin.settings.extensions = parseExtensions(value);
           await this.plugin.saveData(this.plugin.settings);
+          describeVSCode();
         });
         // On leaving the box, not while typing: "c" is a repeat on the way to "cpp".
         text.inputEl.addEventListener('blur', () => {
@@ -152,10 +153,8 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
       });
 
     const detected = Boolean(this.plugin.vsCodeEditor());
-    new Setting(this.containerEl)
+    const vsCode = new Setting(this.containerEl)
       .setName('Include VSCode Editor extensions')
-      .setDesc('Also treat the extensions listed in the VSCode Editor plugin as supported.'
-        + (detected ? '' : ' VSCode Editor is not detected: install and enable it to use this.'))
       .addToggle((toggle) => {
         toggle.setValue(this.plugin.settings.includeVSCodeEditor);
         toggle.setDisabled(!detected);
@@ -164,5 +163,22 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
           await this.plugin.saveData(this.plugin.settings);
         });
       });
+
+    // A function declaration, so the text box above can call it on each edit.
+    const plugin = this.plugin;
+    function describeVSCode() {
+      const lines = ['Also treat the extensions listed in the VSCode Editor plugin as supported.'];
+      if (detected) {
+        const theirs = [...new Set(plugin.vsCodeExtensions())];
+        const both = theirs.filter((ext) => plugin.settings.extensions.includes(ext));
+        lines.push(`Detected in VSCode Editor: ${theirs.join(', ') || 'none'}`);
+        lines.push(`Also in your supported list above: ${both.join(', ') || 'none'}`);
+      } else {
+        lines.push('VSCode Editor is not detected: install and enable it to use this.');
+      }
+      vsCode.setDesc(lines.join('\n'));
+    }
+    vsCode.descEl.style.whiteSpace = 'pre-line';
+    describeVSCode();
   }
 }

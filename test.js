@@ -10,6 +10,7 @@ const control = (extra) => Object.assign({
   setDisabled(d) { this.disabled = d; return this; }, onChange(f) { this.change = f; return this; },
 }, extra);
 class Setting {
+  constructor() { this.descEl = { style: {} }; }
   setName() { return this; }
   setDesc(d) { this.desc = d; return this; }
   addTextArea(f) { const t = control({ inputEl: { addEventListener(_, fn) { t.blur = fn; } }, row: this }); areas.push(t); f(t); return this; }
@@ -39,11 +40,15 @@ global.document = {};
   assert.ok(p.isUnsupported('a.ts'));
   p.tab.display();
   assert.ok(!toggles[1].disabled);
+  assert.ok(toggles[1].row.desc.includes('Detected in VSCode Editor: ts, log'));
+  assert.ok(toggles[1].row.desc.includes('above: none'));
 
   const box = areas[1];
   box.value = 'md c md'; await box.change(box.value); box.blur();
   assert.deepStrictEqual(p.settings.extensions, ['md', 'c']);
   assert.strictEqual(box.value, 'md c');
+  await box.change('md log');
+  assert.ok(toggles[1].row.desc.includes('above: log'));
   console.log('all passed');
 })();
 
