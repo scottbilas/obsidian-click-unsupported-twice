@@ -20,7 +20,7 @@ double click.
 2. Search for "Click Unsupported Twice", install and enable it.
 
 ### Manual
-1. Download `main.js` and `manifest.json` from the latest release.
+1. Download `main.js`, `manifest.json` and `styles.css` from the latest release.
 2. Put them in `<your-vault>/.obsidian/plugins/click-unsupported-twice/`.
 3. Reload Obsidian, then enable the plugin in Settings → Community plugins.
 
@@ -32,7 +32,9 @@ so unsupported files show up in the explorer.
 - Single click on an unsupported file: selects it, does not open.
 - Double click: opens it in your operating system's default app.
 - To change which extensions are treated as "supported", edit **Supported
-  extensions** in the plugin's settings.
+  extensions** in the plugin's settings. Repeats are removed.
+- With the VSCode Editor plugin enabled, turn on **Include VSCode Editor
+  extensions** to treat its extensions as supported too.
 
 ## Notes
 
