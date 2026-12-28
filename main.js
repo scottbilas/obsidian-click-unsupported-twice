@@ -167,18 +167,24 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
     // A function declaration, so the text box above can call it on each edit.
     const plugin = this.plugin;
     function describeVSCode() {
-      const lines = ['Also treat the extensions listed in the VSCode Editor plugin as supported.'];
-      if (detected) {
-        const theirs = [...new Set(plugin.vsCodeExtensions())];
-        const both = theirs.filter((ext) => plugin.settings.extensions.includes(ext));
-        lines.push(`Detected in VSCode Editor: ${theirs.join(', ') || 'none'}`);
-        lines.push(`Also in your supported list above: ${both.join(', ') || 'none'}`);
-      } else {
-        lines.push('VSCode Editor is not detected: install and enable it to use this.');
+      const desc = vsCode.descEl;
+      desc.empty();
+      desc.createDiv({ text: 'Also treat the extensions listed in the VSCode Editor plugin as supported.' });
+      if (!detected) {
+        desc.createDiv({ text: 'VSCode Editor is not detected: install and enable it to use this.' });
+        return;
       }
-      vsCode.setDesc(lines.join('\n'));
+      const theirs = [...new Set(plugin.vsCodeExtensions())];
+      const both = theirs.filter((ext) => plugin.settings.extensions.includes(ext));
+      addList(desc, 'Detected in VSCode Editor', theirs);
+      addList(desc, 'Also in your supported list above', both);
     }
-    vsCode.descEl.style.whiteSpace = 'pre-line';
+
+    function addList(parent, title, extensions) {
+      parent.createDiv({ cls: 'cut-list-title', text: `${title} (${extensions.length})` });
+      const list = parent.createDiv({ cls: 'cut-list' });
+      for (const ext of extensions) list.createSpan({ cls: 'cut-chip', text: ext });
+    }
     describeVSCode();
   }
 }

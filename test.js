@@ -9,8 +9,10 @@ const control = (extra) => Object.assign({
   setValue(v) { this.value = v; return this; }, getValue() { return this.value; },
   setDisabled(d) { this.disabled = d; return this; }, onChange(f) { this.change = f; return this; },
 }, extra);
+const node = (o = {}) => ({ text: o.text ?? '', kids: [], empty() { this.kids = []; }, createDiv(a) { const n = node(a); this.kids.push(n); return n; }, createSpan(a) { return this.createDiv(a); } });
+const textOf = (n) => [n.text, ...n.kids.map(textOf)].join(' ');
 class Setting {
-  constructor() { this.descEl = { style: {} }; }
+  constructor() { this.descEl = node(); }
   setName() { return this; }
   setDesc(d) { this.desc = d; return this; }
   addTextArea(f) { const t = control({ inputEl: { addEventListener(_, fn) { t.blur = fn; } }, row: this }); areas.push(t); f(t); return this; }
@@ -31,7 +33,7 @@ global.document = {};
 
   const p = new P(); p.app = { plugins: { plugins: {} } }; await p.onload();
   p.tab.display();
-  assert.ok(toggles[0].disabled && toggles[0].row.desc.includes('not detected'));
+  assert.ok(toggles[0].disabled && textOf(toggles[0].row.descEl).includes('not detected'));
   p.settings.includeVSCodeEditor = true;
   assert.ok(p.isUnsupported('a.ts'));
   p.app.plugins.plugins['vscode-editor'] = { settings: { extensions: [' .TS', 'log'] } };
@@ -40,15 +42,15 @@ global.document = {};
   assert.ok(p.isUnsupported('a.ts'));
   p.tab.display();
   assert.ok(!toggles[1].disabled);
-  assert.ok(toggles[1].row.desc.includes('Detected in VSCode Editor: ts, log'));
-  assert.ok(toggles[1].row.desc.includes('above: none'));
+  assert.ok(textOf(toggles[1].row.descEl).includes('(2)  ts log'));
+  assert.ok(textOf(toggles[1].row.descEl).includes('above (0)'));
 
   const box = areas[1];
   box.value = 'md c md'; await box.change(box.value); box.blur();
   assert.deepStrictEqual(p.settings.extensions, ['md', 'c']);
   assert.strictEqual(box.value, 'md c');
   await box.change('md log');
-  assert.ok(toggles[1].row.desc.includes('above: log'));
+  assert.ok(textOf(toggles[1].row.descEl).includes('above (1)  log'));
   console.log('all passed');
 })();
 
