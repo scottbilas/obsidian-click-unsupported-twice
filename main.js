@@ -10,30 +10,37 @@
  * (at your option) any later version. See the LICENSE file for details.
  */
 
-const { Plugin } = require('obsidian');
+const { Plugin, PluginSettingTab, Setting } = require('obsidian');
 
-// Extensions Obsidian can open natively - we DON'T touch these; they keep
-// their normal behavior. Everything else counts as "unsupported" and follows
-// the rule: single click = select, double click = open in the default app.
-const NATIVE = new Set([
-  'md', 'txt', 'pdf', 'canvas', 'base', 'json',
-  'png', 'jpg', 'jpeg', 'gif', 'bmp', 'svg', 'webp', 'avif',
-  'mp3', 'wav', 'm4a', 'ogg', '3gp', 'flac',
-  'mp4', 'webm', 'ogv', 'mov', 'mkv'
-]);
+// Supported extensions keep their normal behavior. Everything else counts as
+// "unsupported" and follows the rule: single click = select, double click =
+// open in the default app. The defaults are what Obsidian opens natively.
+const DEFAULT_SETTINGS = {
+  extensions: [
+    'md', 'txt', 'pdf', 'canvas', 'base', 'json',
+    'png', 'jpg', 'jpeg', 'gif', 'bmp', 'svg', 'webp', 'avif',
+    'mp3', 'wav', 'm4a', 'ogg', '3gp', 'flac',
+    'mp4', 'webm', 'ogv', 'mov', 'mkv'
+  ]
+};
 
 function extOf(path) {
   if (!path || !path.includes('.')) return '';
   return path.split('.').pop().toLowerCase();
 }
 
-function isUnsupported(path) {
-  const ext = extOf(path);
-  return ext && !NATIVE.has(ext);
+// Accepts "ts, .JS py" and returns ['ts', 'js', 'py'].
+function parseExtensions(text) {
+  return text.split(/[\s,]+/)
+    .map((ext) => ext.replace(/^\./, '').toLowerCase())
+    .filter(Boolean);
 }
 
 module.exports = class ClickUnsupportedTwice extends Plugin {
-  onload() {
+  async onload() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.addSettingTab(new ClickUnsupportedTwiceSettingTab(this.app, this));
+
     // --- SINGLE CLICK: don't open the unsupported file, just select it ---
     // We listen in the capture phase so we intercept before Obsidian's own
     // "open" handler runs.
@@ -42,7 +49,7 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
       if (!titleEl) return;
 
       const path = titleEl.getAttribute('data-path');
-      if (!isUnsupported(path)) return; // supported file -> behave normally
+      if (!this.isUnsupported(path)) return; // supported file -> behave normally
 
       evt.preventDefault();
       evt.stopPropagation();
@@ -55,12 +62,17 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
       if (!titleEl) return;
 
       const path = titleEl.getAttribute('data-path');
-      if (!isUnsupported(path)) return;
+      if (!this.isUnsupported(path)) return;
 
       evt.preventDefault();
       evt.stopPropagation();
       this.openExternally(path);
     }, true);
+  }
+
+  isUnsupported(path) {
+    const ext = extOf(path);
+    return ext && !this.settings.extensions.includes(ext);
   }
 
   selectOnly(titleEl) {
@@ -87,3 +99,25 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
     }
   }
 };
+
+class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    this.containerEl.empty();
+    new Setting(this.containerEl)
+      .setName('Supported extensions')
+      .setDesc('Files with these extensions open on a single click. Separate with spaces or commas.')
+      .addTextArea((text) => {
+        text.inputEl.rows = 8;
+        text.setValue(this.plugin.settings.extensions.join(' '));
+        text.onChange(async (value) => {
+          this.plugin.settings.extensions = parseExtensions(value);
+          await this.plugin.saveData(this.plugin.settings);
+        });
+      });
+  }
+}

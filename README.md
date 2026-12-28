@@ -31,8 +31,8 @@ so unsupported files show up in the explorer.
 
 - Single click on an unsupported file: selects it, does not open.
 - Double click: opens it in your operating system's default app.
-- To change which extensions are treated as "supported", edit the `NATIVE`
-  set at the top of `main.js`.
+- To change which extensions are treated as "supported", edit **Supported
+  extensions** in the plugin's settings.
 
 ## Notes
 
