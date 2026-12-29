@@ -23,7 +23,7 @@ class Plugin { registerDomEvent(_, type, fn) { handlers[type] = fn; } addSetting
 class PluginSettingTab { constructor() { this.containerEl = { empty() {} }; } }
 const mainPath = require('path').join(__dirname, 'main.js');
 const load = Module._load;
-Module._load = (name, ...rest) => name === 'obsidian' ? { Notice: class {}, Platform: { isMobile: false }, Plugin, PluginSettingTab, Setting } : load(name, ...rest);
+Module._load = (name, ...rest) => name === 'obsidian' ? { Notice: class {}, Plugin, PluginSettingTab, Setting } : load(name, ...rest);
 
 global.document = {};
 (async () => {

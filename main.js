@@ -10,7 +10,7 @@
  * (at your option) any later version. See the LICENSE file for details.
  */
 
-const { Notice, Platform, Plugin, PluginSettingTab, Setting } = require('obsidian');
+const { Notice, Plugin, PluginSettingTab, Setting } = require('obsidian');
 
 // Supported extensions keep their normal behavior. Everything else counts as
 // "unsupported" and follows the rule: single click = select, double click =
@@ -62,10 +62,6 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
     // (WebKit bug 282988).
     this.registerDomEvent(document, 'pointerdown', (evt) => {
       this.pointerType = evt.pointerType;
-      // TEMPORARY: shows what the tablet reports. Remove before merging.
-      if (Platform.isMobile && evt.target.closest('.nav-file-title')) {
-        new Notice(`pointer: ${evt.pointerType}`);
-      }
     }, true);
 
     // --- SINGLE CLICK: don't open the unsupported file, just select it ---
