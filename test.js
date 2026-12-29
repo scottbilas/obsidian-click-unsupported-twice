@@ -18,11 +18,12 @@ class Setting {
   addTextArea(f) { const t = control({ inputEl: { addEventListener(_, fn) { t.blur = fn; } }, row: this }); areas.push(t); f(t); return this; }
   addToggle(f) { const t = control({ row: this }); toggles.push(t); f(t); return this; }
 }
-class Plugin { registerDomEvent() {} addSettingTab(t) { this.tab = t; } async loadData() { return null; } async saveData() {} }
+const handlers = {}, opened = [];
+class Plugin { registerDomEvent(_, type, fn) { handlers[type] = fn; } addSettingTab(t) { this.tab = t; } async loadData() { return null; } async saveData() {} }
 class PluginSettingTab { constructor() { this.containerEl = { empty() {} }; } }
 const mainPath = require('path').join(__dirname, 'main.js');
 const load = Module._load;
-Module._load = (name, ...rest) => name === 'obsidian' ? { Plugin, PluginSettingTab, Setting } : load(name, ...rest);
+Module._load = (name, ...rest) => name === 'obsidian' ? { Notice: class {}, Plugin, PluginSettingTab, Setting } : load(name, ...rest);
 
 global.document = {};
 (async () => {
@@ -51,6 +52,18 @@ global.document = {};
   assert.strictEqual(box.value, 'md c');
   await box.change('md log');
   assert.ok(textOf(toggles[1].row.descEl).includes('above (1)  log'));
+  // Mouse and pen are intercepted, a finger tap is left to Obsidian.
+  const title = { getAttribute: () => 'a.zip', classList: { add() {} } };
+  p.app.workspace = { containerEl: { querySelectorAll: () => [] } };
+  p.app.openWithDefaultApp = (path) => opened.push(path);
+  for (const [pointerType, taken] of [['mouse', true], ['pen', true], ['touch', false]]) {
+    let stopped = 0;
+    const evt = { pointerType, target: { closest: () => title }, preventDefault() {}, stopPropagation() { stopped++; } };
+    opened.length = 0;
+    handlers.pointerdown(evt); handlers.click(evt); handlers.dblclick(evt);
+    assert.strictEqual(stopped, taken ? 2 : 0, pointerType);
+    assert.deepStrictEqual(opened, taken ? ['a.zip'] : [], pointerType);
+  }
   console.log('all passed');
 })();
 

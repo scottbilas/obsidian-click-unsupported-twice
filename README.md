@@ -1,5 +1,9 @@
 # Click Unsupported Twice
 
+This is a fork of
+[ozthealem/click-unsupported-twice](https://github.com/ozthealem/click-unsupported-twice)
+by Ozgur Alem.
+
 An Obsidian plugin. Files that Obsidian can't open natively (for example
 `.psd`, `.ai`, `.zip`) are **selected on a single click** and **opened in
 the default app on a double click** — the same way a desktop file manager
@@ -15,12 +19,9 @@ double click.
 
 ## Install
 
-### From the community plugins browser
-1. Settings → Community plugins → Browse.
-2. Search for "Click Unsupported Twice", install and enable it.
+The community plugins browser has the original plugin, not this fork.
 
-### Manual
-1. Download `main.js`, `manifest.json` and `styles.css` from the latest release.
+1. Download `main.js`, `manifest.json` and `styles.css` from this repository.
 2. Put them in `<your-vault>/.obsidian/plugins/click-unsupported-twice/`.
 3. Reload Obsidian, then enable the plugin in Settings → Community plugins.
 
@@ -31,6 +32,8 @@ so unsupported files show up in the explorer.
 
 - Single click on an unsupported file: selects it, does not open.
 - Double click: opens it in your operating system's default app.
+- Mouse, touchpad and pen work as above. A finger tap keeps Obsidian's normal
+  behavior, and a long press shows its menu.
 - To change which extensions are treated as "supported", edit **Supported
   extensions** in the plugin's settings. Repeats are removed.
 - With the VSCode Editor plugin enabled, turn on **Include VSCode Editor
@@ -38,7 +41,8 @@ so unsupported files show up in the explorer.
 
 ## Notes
 
-- Desktop only (it uses the default-app / Electron shell to open files).
+- Opening uses `app.openWithDefaultApp`, which is not part of Obsidian's
+  published API.
 
 ## License
 

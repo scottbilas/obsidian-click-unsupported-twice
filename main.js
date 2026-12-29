@@ -10,7 +10,7 @@
  * (at your option) any later version. See the LICENSE file for details.
  */
 
-const { Plugin, PluginSettingTab, Setting } = require('obsidian');
+const { Notice, Plugin, PluginSettingTab, Setting } = require('obsidian');
 
 // Supported extensions keep their normal behavior. Everything else counts as
 // "unsupported" and follows the rule: single click = select, double click =
@@ -57,6 +57,13 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
     this.addSettingTab(new ClickUnsupportedTwiceSettingTab(this.app, this));
 
+    // Finger taps keep Obsidian's normal behavior: one tap opens. The input type
+    // is read here because iOS reports "mouse" on the click event of a tap
+    // (WebKit bug 282988).
+    this.registerDomEvent(document, 'pointerdown', (evt) => {
+      this.pointerType = evt.pointerType;
+    }, true);
+
     // --- SINGLE CLICK: don't open the unsupported file, just select it ---
     // We listen in the capture phase so we intercept before Obsidian's own
     // "open" handler runs.
@@ -65,7 +72,7 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
       if (!titleEl) return;
 
       const path = titleEl.getAttribute('data-path');
-      if (!this.isUnsupported(path)) return; // supported file -> behave normally
+      if (this.pointerType === 'touch' || !this.isUnsupported(path)) return;
 
       evt.preventDefault();
       evt.stopPropagation();
@@ -78,7 +85,7 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
       if (!titleEl) return;
 
       const path = titleEl.getAttribute('data-path');
-      if (!this.isUnsupported(path)) return;
+      if (this.pointerType === 'touch' || !this.isUnsupported(path)) return;
 
       evt.preventDefault();
       evt.stopPropagation();
@@ -110,20 +117,13 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
     titleEl.classList.add('is-active', 'has-focus');
   }
 
+  // Works on desktop and mobile, but is not part of Obsidian's published API.
   openExternally(path) {
-    // Preferred: Obsidian's own "open in default app" method, if present.
-    if (typeof this.app.openWithDefaultApp === 'function') {
-      this.app.openWithDefaultApp(path);
+    if (typeof this.app.openWithDefaultApp !== 'function') {
+      new Notice('Click Unsupported Twice: this Obsidian version cannot open files in another app.');
       return;
     }
-    // Fallback: open the absolute path via the Electron shell.
-    try {
-      const { shell } = require('electron');
-      const full = this.app.vault.adapter.getFullPath(path);
-      shell.openPath(full);
-    } catch (e) {
-      console.error('Click Unsupported Twice: could not open file', e);
-    }
+    this.app.openWithDefaultApp(path);
   }
 };
 
