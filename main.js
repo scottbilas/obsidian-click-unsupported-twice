@@ -142,7 +142,7 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
         'click to select, double click to open in the default app. The other plugin stays enabled in Obsidian.');
 
     const ignored = this.plugin.settings.ignoredViewTypes;
-    for (const { name, types, extensions } of groups.values()) {
+    for (const { name, types, extensions } of [...groups.values()].sort((a, b) => a.name.localeCompare(b.name))) {
       const setting = new Setting(this.containerEl).setName(name).addToggle((toggle) => {
         toggle.setValue(![...types].some((type) => ignored.includes(type)));
         toggle.onChange(async (on) => {
