@@ -135,10 +135,11 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
     const own = groups.get('');
     groups.delete('');
     addExtensions(new Setting(this.containerEl).setName('Obsidian'),
-      'Always on. These open on a single click.', own?.extensions ?? []);
+      'Always open on a single click.', own?.extensions ?? []);
 
-    new Setting(this.containerEl).setName('Plugins').setHeading()
-      .setDesc('Turn a plugin off to treat its extensions as unsupported.');
+    new Setting(this.containerEl).setName('Extensions from other plugins').setHeading()
+      .setDesc('Switched on, these open on a single click. Switched off, this plugin treats them as unsupported: ' +
+        'click to select, double click to open in the default app. The other plugin stays enabled in Obsidian.');
 
     const ignored = this.plugin.settings.ignoredViewTypes;
     for (const { name, types, extensions } of groups.values()) {

@@ -40,7 +40,7 @@ global.document = {};
 
   await p.tab.display();
   const [own, , vsCode] = settings;
-  assert.strictEqual(textOf(own.descEl), 'Always on. These open on a single click. md');
+  assert.strictEqual(textOf(own.descEl), 'Always open on a single click. md');
   assert.strictEqual(vsCode.name, 'VSCode Editor');
   assert.strictEqual(textOf(vsCode.descEl), 'ts log');
   assert.strictEqual(vsCode.toggle.value, true);

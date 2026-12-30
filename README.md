@@ -36,8 +36,9 @@ so unsupported files show up in the explorer.
   behavior, and a long press shows its menu.
 - An extension counts as supported when Obsidian or an enabled plugin has
   registered it, so there is no list to keep up to date.
-- The plugin's settings show what each plugin registered. Turn a plugin off
-  there to treat its extensions as unsupported.
+- The plugin's settings show which extensions each plugin registered. Switch a
+  plugin's row off to treat its extensions as unsupported. This doesn't
+  disable that plugin in Obsidian.
 
 ## Notes
 
