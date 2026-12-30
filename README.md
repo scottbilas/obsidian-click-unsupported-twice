@@ -22,7 +22,7 @@ double click.
 The community plugins browser has the original plugin, not this fork.
 
 1. Download `main.js`, `manifest.json` and `styles.css` from this repository.
-2. Put them in `<your-vault>/.obsidian/plugins/click-unsupported-twice/`.
+2. Put them in `<your-vault>/.obsidian/plugins/sb-click-unsupported-twice/`.
 3. Reload Obsidian, then enable the plugin in Settings → Community plugins.
 
 Make sure **Settings → Files and links → Detect all file extensions** is on,
