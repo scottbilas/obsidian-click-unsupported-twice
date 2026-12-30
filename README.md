@@ -34,8 +34,9 @@ so unsupported files show up in the explorer.
 - Double click: opens it in your operating system's default app.
 - Mouse, touchpad and pen work as above. A finger tap keeps Obsidian's normal
   behavior, and a long press shows its menu.
-- To change which extensions are treated as "supported", edit **Supported
-  extensions** in the plugin's settings. Repeats are removed.
+- What Obsidian opens itself (Markdown, canvas, bases, PDF, images, audio,
+  video) is always supported. To add more, edit **Also supported** in the
+  plugin's settings. Repeats are removed.
 - With the VSCode Editor plugin enabled, turn on **Include VSCode Editor
   extensions** to treat its extensions as supported too.
 

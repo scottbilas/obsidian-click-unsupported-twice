@@ -14,14 +14,19 @@ const { Notice, Plugin, PluginSettingTab, Setting } = require('obsidian');
 
 // Supported extensions keep their normal behavior. Everything else counts as
 // "unsupported" and follows the rule: single click = select, double click =
-// open in the default app. The defaults are what Obsidian opens natively.
+// open in the default app.
+
+// What Obsidian 1.16 opens by itself. Always supported.
+const NATIVE_EXTENSIONS = [
+  'md', 'canvas', 'base', 'pdf',
+  'bmp', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'avif',
+  'mp3', 'wav', 'm4a', '3gp', 'flac', 'ogg', 'oga', 'opus',
+  'mp4', 'webm', 'ogv', 'mov', 'mkv'
+];
+
+// `extensions` holds only what the user adds to the native ones.
 const DEFAULT_SETTINGS = {
-  extensions: [
-    'md', 'txt', 'pdf', 'canvas', 'base', 'json',
-    'png', 'jpg', 'jpeg', 'gif', 'bmp', 'svg', 'webp', 'avif',
-    'mp3', 'wav', 'm4a', 'ogg', '3gp', 'flac',
-    'mp4', 'webm', 'ogv', 'mov', 'mkv'
-  ],
+  extensions: [],
   includeVSCodeEditor: false
 };
 
@@ -41,20 +46,22 @@ function parseExtensions(text) {
   return [...new Set(text.split(/[\s,]+/).map(normalizeExtension).filter(Boolean))];
 }
 
-// Removes later repeats, leaving the order and spacing of the rest as typed.
+// Removes later repeats and native types, leaving the order and spacing of the rest as typed.
 function removeRepeats(text) {
-  const seen = new Set();
+  const seen = new Set(NATIVE_EXTENSIONS);
   return text.replace(/[\s,]*([^\s,]+)/g, (match, word) => {
     const ext = normalizeExtension(word);
     if (seen.has(ext)) return '';
     seen.add(ext);
     return match;
-  });
+  }).replace(/^[\s,]+/, '');
 }
 
 module.exports = class ClickUnsupportedTwice extends Plugin {
   async onload() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    // Earlier versions saved the native types in the list too.
+    this.settings.extensions = this.settings.extensions.filter((ext) => !NATIVE_EXTENSIONS.includes(ext));
     this.addSettingTab(new ClickUnsupportedTwiceSettingTab(this.app, this));
 
     // Finger taps keep Obsidian's normal behavior: one tap opens. The input type
@@ -95,7 +102,7 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
 
   isUnsupported(path) {
     const ext = extOf(path);
-    if (!ext || this.settings.extensions.includes(ext)) return false;
+    if (!ext || NATIVE_EXTENSIONS.includes(ext) || this.settings.extensions.includes(ext)) return false;
     return !(this.settings.includeVSCodeEditor && this.vsCodeExtensions().includes(ext));
   }
 
@@ -135,9 +142,13 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
 
   display() {
     this.containerEl.empty();
+    const always = new Setting(this.containerEl).setName('Always enabled').descEl;
+    always.createDiv({ text: 'Obsidian opens these itself, so they open on a single click.' });
+    addList(always, '', NATIVE_EXTENSIONS);
+
     new Setting(this.containerEl)
-      .setName('Supported extensions')
-      .setDesc('Files with these extensions open on a single click. Separate with spaces or commas.')
+      .setName('Also supported')
+      .setDesc('More extensions to open on a single click. Separate with spaces or commas.')
       .addTextArea((text) => {
         text.inputEl.rows = 8;
         text.setValue(this.plugin.settings.extensions.join(' '));
@@ -177,12 +188,12 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
       const theirs = [...new Set(plugin.vsCodeExtensions())];
       const both = theirs.filter((ext) => plugin.settings.extensions.includes(ext));
       addList(desc, 'Detected in VSCode Editor', theirs);
-      addList(desc, 'Also in your supported list above', both);
+      addList(desc, 'Also in your list above', both);
     }
 
     function addList(parent, title, extensions) {
       if (!extensions.length) return;
-      parent.createDiv({ cls: 'cut-list-title', text: `${title} (${extensions.length})` });
+      if (title) parent.createDiv({ cls: 'cut-list-title', text: `${title} (${extensions.length})` });
       const list = parent.createDiv({ cls: 'cut-list' });
       for (const ext of extensions) list.createSpan({ cls: 'cut-chip', text: ext });
     }

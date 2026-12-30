@@ -30,9 +30,10 @@ global.document = {};
   const src = fs.readFileSync(mainPath, 'utf8') + '\nmodule.exports.removeRepeats = removeRepeats;';
   const m = new Module('main'); m._compile(src, mainPath);
   const P = m.exports;
-  assert.strictEqual(P.removeRepeats('md, ts\n.MD c cpp ts, c'), 'md, ts c cpp');
+  assert.strictEqual(P.removeRepeats('md, ts\n.TS c cpp ts, c'), 'ts c cpp');
 
   const p = new P(); p.app = { plugins: { plugins: {} } }; await p.onload();
+  assert.ok(['a.md', 'a.canvas', 'a.base', 'a.png'].every((f) => !p.isUnsupported(f)) && p.isUnsupported('a.txt'));
   p.tab.display();
   assert.ok(toggles[0].disabled && textOf(toggles[0].row.descEl).includes('not detected'));
   p.settings.includeVSCodeEditor = true;
@@ -47,13 +48,13 @@ global.document = {};
   assert.ok(!textOf(toggles[1].row.descEl).includes('Also in your'));
 
   const box = areas[1];
-  box.value = 'md c md'; await box.change(box.value); box.blur();
-  assert.deepStrictEqual(p.settings.extensions, ['md', 'c']);
-  assert.strictEqual(box.value, 'md c');
-  await box.change('md log');
+  box.value = 'md c zip c'; await box.change(box.value); box.blur();
+  assert.deepStrictEqual(p.settings.extensions, ['md', 'c', 'zip']);
+  assert.strictEqual(box.value, 'c zip');
+  await box.change('c log');
   assert.ok(textOf(toggles[1].row.descEl).includes('above (1)  log'));
   // Mouse and pen are intercepted, a finger tap is left to Obsidian.
-  const title = { getAttribute: () => 'a.zip', classList: { add() {} } };
+  const title = { getAttribute: () => 'a.exe', classList: { add() {} } };
   p.app.workspace = { containerEl: { querySelectorAll: () => [] } };
   p.app.openWithDefaultApp = (path) => opened.push(path);
   for (const [pointerType, taken] of [['mouse', true], ['pen', true], ['touch', false]]) {
@@ -62,7 +63,7 @@ global.document = {};
     opened.length = 0;
     handlers.pointerdown(evt); handlers.click(evt); handlers.dblclick(evt);
     assert.strictEqual(stopped, taken ? 2 : 0, pointerType);
-    assert.deepStrictEqual(opened, taken ? ['a.zip'] : [], pointerType);
+    assert.deepStrictEqual(opened, taken ? ['a.exe'] : [], pointerType);
   }
   console.log('all passed');
 })();
