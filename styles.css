@@ -1,13 +1,8 @@
-.cut-list-title {
-  margin: var(--size-4-3) 0 var(--size-4-1);
-  color: var(--text-normal);
-  font-weight: var(--font-medium);
-}
-
 .cut-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--size-4-1);
+  margin-top: var(--size-4-1);
 }
 
 .cut-chip {

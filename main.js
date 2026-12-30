@@ -12,56 +12,29 @@
 
 const { Notice, Plugin, PluginSettingTab, Setting } = require('obsidian');
 
-// Supported extensions keep their normal behavior. Everything else counts as
-// "unsupported" and follows the rule: single click = select, double click =
-// open in the default app.
+// An extension is supported when Obsidian, or a plugin, has registered a view
+// for it. Everything else counts as "unsupported" and follows the rule: single
+// click = select, double click = open in the default app.
 
-// What Obsidian 1.16 opens by itself. Always supported.
-const NATIVE_EXTENSIONS = [
-  'md', 'canvas', 'base', 'pdf',
-  'bmp', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'avif',
-  'mp3', 'wav', 'm4a', '3gp', 'flac', 'ogg', 'oga', 'opus',
-  'mp4', 'webm', 'ogv', 'mov', 'mkv'
-];
-
-// `extensions` holds only what the user adds to the native ones.
+// Stored by view type, so a click needs no lookup of which plugin owns it.
 const DEFAULT_SETTINGS = {
-  extensions: [],
-  includeVSCodeEditor: false
+  ignoredViewTypes: []
 };
-
-const VSCODE_EDITOR_ID = 'vscode-editor';
 
 function extOf(path) {
   if (!path || !path.includes('.')) return '';
   return path.split('.').pop().toLowerCase();
 }
 
-function normalizeExtension(ext) {
-  return ext.trim().replace(/^\./, '').toLowerCase();
-}
-
-// Accepts "ts, .JS py ts" and returns ['ts', 'js', 'py'].
-function parseExtensions(text) {
-  return [...new Set(text.split(/[\s,]+/).map(normalizeExtension).filter(Boolean))];
-}
-
-// Removes later repeats and native types, leaving the order and spacing of the rest as typed.
-function removeRepeats(text) {
-  const seen = new Set(NATIVE_EXTENSIONS);
-  return text.replace(/[\s,]*([^\s,]+)/g, (match, word) => {
-    const ext = normalizeExtension(word);
-    if (seen.has(ext)) return '';
-    seen.add(ext);
-    return match;
-  }).replace(/^[\s,]+/, '');
-}
-
 module.exports = class ClickUnsupportedTwice extends Plugin {
   async onload() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
-    // Earlier versions saved the native types in the list too.
-    this.settings.extensions = this.settings.extensions.filter((ext) => !NATIVE_EXTENSIONS.includes(ext));
+    // The view registry is not part of Obsidian's published API.
+    if (!this.app.viewRegistry?.typeByExtension) {
+      new Notice('Click Unsupported Twice: this Obsidian version does not list its file types. The plugin is doing nothing.');
+      return;
+    }
+    const saved = await this.loadData();
+    this.settings = { ignoredViewTypes: saved?.ignoredViewTypes ?? DEFAULT_SETTINGS.ignoredViewTypes };
     this.addSettingTab(new ClickUnsupportedTwiceSettingTab(this.app, this));
 
     // Finger taps keep Obsidian's normal behavior: one tap opens. The input type
@@ -100,20 +73,35 @@ module.exports = class ClickUnsupportedTwice extends Plugin {
     }, true);
   }
 
+  // Read on each use, so plugins turned on or off apply at once.
   isUnsupported(path) {
     const ext = extOf(path);
-    if (!ext || NATIVE_EXTENSIONS.includes(ext) || this.settings.extensions.includes(ext)) return false;
-    return !(this.settings.includeVSCodeEditor && this.vsCodeExtensions().includes(ext));
+    if (!ext) return false;
+    const type = this.app.viewRegistry.typeByExtension[ext];
+    return !type || this.settings.ignoredViewTypes.includes(type);
   }
 
-  // The VSCode Editor plugin, or undefined if it is not installed and enabled.
-  vsCodeEditor() {
-    return this.app.plugins.plugins[VSCODE_EDITOR_ID];
-  }
+  // The registered extensions, grouped by the community plugin that registered
+  // them. Obsidian's own, core plugins included, are under the id ''. Obsidian
+  // records no owner, so look for the view's factory code in each main.js.
+  async registeredTypes() {
+    const { typeByExtension, viewByType } = this.app.viewRegistry;
+    const sources = await Promise.all(Object.values(this.app.plugins.plugins).map(async ({ manifest }) => ({
+      manifest,
+      code: await this.app.vault.adapter.read(`${manifest.dir}/main.js`)
+    })));
 
-  // Read on each use, so edits to that plugin's list apply at once.
-  vsCodeExtensions() {
-    return (this.vsCodeEditor()?.settings?.extensions ?? []).map(normalizeExtension);
+    const groups = new Map();
+    for (const [ext, type] of Object.entries(typeByExtension)) {
+      const factory = String(viewByType[type]);
+      const owner = sources.find(({ code }) => code.includes(type) && code.includes(factory))?.manifest;
+      const id = owner?.id ?? '';
+      if (!groups.has(id)) groups.set(id, { name: owner?.name ?? 'Obsidian', types: new Set(), extensions: [] });
+      const group = groups.get(id);
+      group.types.add(type);
+      group.extensions.push(ext);
+    }
+    return groups;
   }
 
   selectOnly(titleEl) {
@@ -140,63 +128,36 @@ class ClickUnsupportedTwiceSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
-  display() {
+  async display() {
+    const groups = await this.plugin.registeredTypes();
     this.containerEl.empty();
-    const always = new Setting(this.containerEl).setName('Always enabled').descEl;
-    always.createDiv({ text: 'Obsidian opens these itself, so they open on a single click.' });
-    addList(always, '', NATIVE_EXTENSIONS);
 
-    new Setting(this.containerEl)
-      .setName('Also supported')
-      .setDesc('More extensions to open on a single click. Separate with spaces or commas.')
-      .addTextArea((text) => {
-        text.inputEl.rows = 8;
-        text.setValue(this.plugin.settings.extensions.join(' '));
-        text.onChange(async (value) => {
-          this.plugin.settings.extensions = parseExtensions(value);
-          await this.plugin.saveData(this.plugin.settings);
-          describeVSCode();
-        });
-        // On leaving the box, not while typing: "c" is a repeat on the way to "cpp".
-        text.inputEl.addEventListener('blur', () => {
-          text.setValue(removeRepeats(text.getValue()));
-        });
-      });
+    const own = groups.get('');
+    groups.delete('');
+    addExtensions(new Setting(this.containerEl).setName('Obsidian'),
+      'Always on. These open on a single click.', own?.extensions ?? []);
 
-    const detected = Boolean(this.plugin.vsCodeEditor());
-    const vsCode = new Setting(this.containerEl)
-      .setName('Include VSCode Editor extensions')
-      .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings.includeVSCodeEditor);
-        toggle.setDisabled(!detected);
-        toggle.onChange(async (value) => {
-          this.plugin.settings.includeVSCodeEditor = value;
+    new Setting(this.containerEl).setName('Plugins').setHeading()
+      .setDesc('Turn a plugin off to treat its extensions as unsupported.');
+
+    const ignored = this.plugin.settings.ignoredViewTypes;
+    for (const { name, types, extensions } of groups.values()) {
+      const setting = new Setting(this.containerEl).setName(name).addToggle((toggle) => {
+        toggle.setValue(![...types].some((type) => ignored.includes(type)));
+        toggle.onChange(async (on) => {
+          const rest = this.plugin.settings.ignoredViewTypes.filter((type) => !types.has(type));
+          this.plugin.settings.ignoredViewTypes = on ? rest : [...rest, ...types];
           await this.plugin.saveData(this.plugin.settings);
         });
       });
-
-    // A function declaration, so the text box above can call it on each edit.
-    const plugin = this.plugin;
-    function describeVSCode() {
-      const desc = vsCode.descEl;
-      desc.empty();
-      desc.createDiv({ text: 'Also treat the extensions listed in the VSCode Editor plugin as supported.' });
-      if (!detected) {
-        desc.createDiv({ text: 'VSCode Editor is not detected: install and enable it to use this.' });
-        return;
-      }
-      const theirs = [...new Set(plugin.vsCodeExtensions())];
-      const both = theirs.filter((ext) => plugin.settings.extensions.includes(ext));
-      addList(desc, 'Detected in VSCode Editor', theirs);
-      addList(desc, 'Also in your list above', both);
+      addExtensions(setting, '', extensions);
     }
-
-    function addList(parent, title, extensions) {
-      if (!extensions.length) return;
-      if (title) parent.createDiv({ cls: 'cut-list-title', text: `${title} (${extensions.length})` });
-      const list = parent.createDiv({ cls: 'cut-list' });
-      for (const ext of extensions) list.createSpan({ cls: 'cut-chip', text: ext });
-    }
-    describeVSCode();
   }
+}
+
+function addExtensions(setting, text, extensions) {
+  const desc = setting.descEl;
+  if (text) desc.createDiv({ text });
+  const list = desc.createDiv({ cls: 'cut-list' });
+  for (const ext of extensions) list.createSpan({ cls: 'cut-chip', text: ext });
 }
